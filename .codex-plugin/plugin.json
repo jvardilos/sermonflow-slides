@@ -1,6 +1,6 @@
 {
   "name": "sermonflow-slides",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Generate ProPresenter-ready Scripture and sermon-point slides through a local MCP server.",
   "author": {
     "name": "Jacob Vardi",
