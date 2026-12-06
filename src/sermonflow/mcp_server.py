@@ -37,6 +37,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from mcp.server import MCPServer
+from mcp.types import ToolAnnotations
 
 from . import __version__
 from .cli import (
@@ -57,6 +58,24 @@ from .render import (
 )
 
 mcp = MCPServer("sermonflow-slides", version=__version__)
+
+#: Hosts (ChatGPT, Claude, ...) decide whether to prompt before a tool call from
+#: these hints; with none declared they assume the worst and ask every time.
+#: Preview/list tools change nothing. Generate tools only add files -- each run
+#: gets a fresh directory (reserve_run_dir), so nothing is overwritten.
+#: open_world: the preview/generate tools fetch scripture from BibleGateway.
+_READ_ONLY = ToolAnnotations(
+    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True
+)
+_READ_ONLY_LOCAL = ToolAnnotations(
+    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+)
+_WRITES_NEW_FILES = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True
+)
+_WRITES_NEW_FILES_LOCAL = ToolAnnotations(
+    read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False
+)
 
 #: Refusal hints. strict=false draws past what validation merely doubts -- a
 #: stray marker, a character with no glyph -- and leaves out a verse too long
@@ -105,7 +124,7 @@ def _resolve_dir(output_dir: str) -> str:
     return os.path.abspath(os.path.expanduser(output_dir))
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY)
 def preview_slides(
     reference: str, translation: str = DEFAULT_TRANSLATION
 ) -> dict[str, Any]:
@@ -142,7 +161,7 @@ def preview_slides(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITES_NEW_FILES)
 def generate_slides(
     reference: str,
     translation: str = DEFAULT_TRANSLATION,
@@ -213,7 +232,7 @@ def generate_slides(
     return result
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_LOCAL)
 def list_layouts() -> dict[str, Any]:
     """
     The available point styles and what each one is for.
@@ -236,7 +255,7 @@ def list_layouts() -> dict[str, Any]:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_READ_ONLY_LOCAL)
 def preview_points(
     points: list[str], style: str = DEFAULT_POINT_STYLE
 ) -> dict[str, Any]:
@@ -288,7 +307,7 @@ def preview_points(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_WRITES_NEW_FILES_LOCAL)
 def generate_points(
     points: list[str],
     style: str = DEFAULT_POINT_STYLE,
